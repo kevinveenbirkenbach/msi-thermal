@@ -1,0 +1,123 @@
+#!/usr/bin/env python3
+"""Keep an Intel laptop's package power limits and an MSI laptop's Cooler Boost in line.
+
+Args:
+    limits --pl1 W --pl2 W: write PL1 (long term) and PL2 (short term) in
+        watts to every Intel RAPL package-0 zone and read them back.
+    guard --on C --off C [--interval S]: switch the MSI Cooler Boost on when
+        the package reaches --on degrees Celsius and off when it falls to
+        --off, polling every --interval seconds; runs until stopped.
+    --root DIR: the file system root holding sys/, "/" by default.
+
+Exit codes:
+    0 done, 1 a limit did not stick or a sensor or switch is missing, 2 usage error.
+"""
+
+from __future__ import annotations
+
+import argparse
+import sys
+import time
+from pathlib import Path
+
+ZONES = ("sys/class/powercap/intel-rapl:0", "sys/class/powercap/intel-rapl-mmio:0")
+PACKAGE = "package-0"
+LIMIT = "constraint_{}_power_limit_uw"
+BOOST = "sys/devices/platform/msi-ec/cooler_boost"
+SENSOR = "x86_pkg_temp"
+MICRO = 1_000_000
+
+
+def fail(message: str, code: int = 1) -> None:
+    print(f"msi-thermal: {message}", file=sys.stderr)
+    sys.exit(code)
+
+
+def zones(root: Path) -> list[Path]:
+    """Args:
+        root: the file system root.
+
+    Returns:
+        the RAPL zones named package-0 that exist under root.
+    """
+    found = [root / zone for zone in ZONES if (root / zone / "name").is_file()]
+    return [zone for zone in found if (zone / "name").read_text().strip() == PACKAGE]
+
+
+def limits(args: argparse.Namespace) -> None:
+    if not 0 < args.pl1 <= args.pl2:
+        fail("PL1 must be above 0 and at most PL2", 2)
+    found = zones(args.root)
+    if not found:
+        fail("no Intel RAPL package-0 zone")
+    for zone in found:
+        for index, watt in enumerate((args.pl1, args.pl2)):
+            (zone / LIMIT.format(index)).write_text(f"{watt * MICRO}\n")
+        read = [int((zone / LIMIT.format(index)).read_text()) // MICRO for index in (0, 1)]
+        print(f"{zone.name}: PL1 {read[0]} W, PL2 {read[1]} W")
+        if read != [args.pl1, args.pl2]:
+            fail(f"{zone.name} kept PL1 {read[0]} W, PL2 {read[1]} W")
+
+
+def sensor(root: Path) -> Path:
+    for kind in sorted((root / "sys/class/thermal").glob("thermal_zone*/type")):
+        if kind.read_text().strip() == SENSOR:
+            return kind.parent / "temp"
+    fail(f"no {SENSOR} thermal zone")
+
+
+def wanted(celsius: float, boosted: bool, on: int, off: int) -> bool:
+    """Args:
+        celsius: the package temperature.
+        boosted: whether Cooler Boost is on now.
+        on: the temperature that switches it on.
+        off: the temperature that switches it off.
+
+    Returns:
+        whether Cooler Boost should be on; between off and on it stays as it is.
+    """
+    if celsius >= on:
+        return True
+    if celsius <= off:
+        return False
+    return boosted
+
+
+def guard(args: argparse.Namespace) -> None:
+    if not args.off < args.on:
+        fail("--off must be below --on", 2)
+    switch = args.root / BOOST
+    if not switch.is_file():
+        fail(f"no {switch}: load the msi-ec module")
+    temp = sensor(args.root)
+    while True:
+        boosted = switch.read_text().strip() == "on"
+        celsius = int(temp.read_text()) / 1000
+        if wanted(celsius, boosted, args.on, args.off) != boosted:
+            switch.write_text("off\n" if boosted else "on\n")
+            print(f"cooler boost {'off' if boosted else 'on'} at {celsius:.0f} C", flush=True)
+        if args.once:
+            return
+        time.sleep(args.interval)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--root", type=Path, default=Path("/"))
+    commands = parser.add_subparsers(dest="command", required=True)
+    power = commands.add_parser("limits")
+    power.add_argument("--pl1", type=int, required=True)
+    power.add_argument("--pl2", type=int, required=True)
+    power.set_defaults(run=limits)
+    boost = commands.add_parser("guard")
+    boost.add_argument("--on", type=int, required=True)
+    boost.add_argument("--off", type=int, required=True)
+    boost.add_argument("--interval", type=float, default=2.0)
+    boost.add_argument("--once", action="store_true", help=argparse.SUPPRESS)
+    boost.set_defaults(run=guard)
+    args = parser.parse_args()
+    args.run(args)
+
+
+if __name__ == "__main__":
+    main()

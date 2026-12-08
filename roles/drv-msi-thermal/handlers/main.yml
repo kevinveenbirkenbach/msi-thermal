@@ -1,0 +1,9 @@
+---
+- name: 🔄 Restart msi-thermal
+  listen: restart-msi-thermal
+  become: true
+  ansible.builtin.systemd:
+    name: "{{ item }}"
+    state: restarted
+    daemon_reload: true
+  loop: "{{ msi_thermal_units }}"

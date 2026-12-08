@@ -1,0 +1,10 @@
+[Unit]
+Description=msi-thermal: Intel RAPL power limits PL1 {{ msi_thermal_pl1_watt }} W, PL2 {{ msi_thermal_pl2_watt }} W
+After=suspend.target hibernate.target hybrid-sleep.target suspend-then-hibernate.target
+
+[Service]
+Type=oneshot
+ExecStart={{ msi_thermal_binary }} limits --pl1 {{ msi_thermal_pl1_watt }} --pl2 {{ msi_thermal_pl2_watt }}
+
+[Install]
+WantedBy=multi-user.target suspend.target hibernate.target hybrid-sleep.target suspend-then-hibernate.target
