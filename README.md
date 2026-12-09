@@ -54,7 +54,9 @@ make test
 ## License
 
 All rights reserved, see [LICENSE](LICENSE). The code is public to read; any
-use needs the copyright holder's written permission.
+use needs the copyright holder's written permission. The GNOME Shell
+extension is the exception: it is licensed under GPL-2.0-or-later, see
+[its LICENSE](roles/drv-msi-thermal/files/gnome/msi-thermal@veen.world/LICENSE).
 
 ## Author
 

@@ -18,7 +18,7 @@ install:
 	test -e $(DESTDIR)$(CONFIG) || python3 $(FILES)/msi_thermal.py config --services $(SERVICES) | install -D -m 0644 /dev/stdin $(DESTDIR)$(CONFIG)
 	install -D -m 0644 $(FILES)/tmpfiles.conf $(DESTDIR)$(TMPFILES)
 	$(foreach unit,$(UNITS),install -D -m 0644 $(FILES)/systemd/$(unit).service $(DESTDIR)$(SYSTEMD)/msi-thermal-$(unit).service;)
-	install -D -m 0644 -t $(DESTDIR)$(EXTENSIONS)/$(EXTENSION) $(FILES)/gnome/$(EXTENSION)/metadata.json $(FILES)/gnome/$(EXTENSION)/extension.js
+	install -D -m 0644 -t $(DESTDIR)$(EXTENSIONS)/$(EXTENSION) $(FILES)/gnome/$(EXTENSION)/metadata.json $(FILES)/gnome/$(EXTENSION)/extension.js $(FILES)/gnome/$(EXTENSION)/LICENSE
 	test -n "$(DESTDIR)" || systemd-tmpfiles --create msi-thermal.conf
 	test -n "$(DESTDIR)" || systemctl daemon-reload
 	test -n "$(DESTDIR)" || systemctl enable --now $(UNITS:%=msi-thermal-%.service)

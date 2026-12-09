@@ -160,6 +160,7 @@ class TestMakeInstall(unittest.TestCase):
             "etc/systemd/system/msi-thermal-limits.service",
             "usr/lib/tmpfiles.d/msi-thermal.conf",
             "usr/local/bin/msi-thermal",
+            "usr/share/gnome-shell/extensions/msi-thermal@veen.world/LICENSE",
             "usr/share/gnome-shell/extensions/msi-thermal@veen.world/extension.js",
             "usr/share/gnome-shell/extensions/msi-thermal@veen.world/metadata.json",
         ])
