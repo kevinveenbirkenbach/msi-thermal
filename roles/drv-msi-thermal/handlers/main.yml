@@ -6,4 +6,4 @@
     name: "{{ item }}"
     state: restarted
     daemon_reload: true
-  loop: "{{ msi_thermal_units }}"
+  loop: "{{ msi_thermal_units.values() | list }}"

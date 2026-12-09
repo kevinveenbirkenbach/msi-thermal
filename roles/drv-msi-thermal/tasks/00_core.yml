@@ -2,7 +2,7 @@
 - name: 📦 Install msi-thermal
   become: true
   ansible.builtin.copy:
-    src: msi-thermal
+    src: msi_thermal.py
     dest: "{{ msi_thermal_binary }}"
     mode: "0755"
   notify: restart-msi-thermal
@@ -18,7 +18,7 @@
 - name: 🔧 Install the msi-thermal mode directory rule
   become: true
   ansible.builtin.copy:
-    src: msi-thermal.tmpfiles
+    src: tmpfiles.conf
     dest: /usr/lib/tmpfiles.d/msi-thermal.conf
     mode: "0644"
   register: msi_thermal_tmpfiles
@@ -32,16 +32,16 @@
 - name: 🔧 Install the msi-thermal systemd units
   become: true
   ansible.builtin.copy:
-    src: "{{ item }}"
-    dest: "/etc/systemd/system/{{ item }}"
+    src: "systemd/{{ item.key }}.service"
+    dest: "/etc/systemd/system/{{ item.value }}"
     mode: "0644"
-  loop: "{{ msi_thermal_units }}"
+  loop: "{{ msi_thermal_units | dict2items }}"
   notify: restart-msi-thermal
 
 - name: 🧩 Install the GNOME Quick Settings extension
   become: true
   ansible.builtin.copy:
-    src: "{{ msi_thermal_extension }}/"
+    src: "gnome/{{ msi_thermal_extension }}/"
     dest: "{{ msi_thermal_extensions_dir }}/{{ msi_thermal_extension }}/"
     mode: "0644"
     directory_mode: "0755"
@@ -53,6 +53,6 @@
     enabled: true
     state: started
     daemon_reload: true
-  loop: "{{ msi_thermal_units }}"
+  loop: "{{ msi_thermal_units.values() | list }}"
 
 - include_tasks: utils/once/flag.yml

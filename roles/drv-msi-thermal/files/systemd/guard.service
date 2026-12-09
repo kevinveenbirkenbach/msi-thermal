@@ -4,7 +4,7 @@ After=systemd-modules-load.service systemd-tmpfiles-setup.service
 ConditionPathExists=/sys/devices/platform/msi-ec/cooler_boost
 
 [Service]
-ExecStart=/usr/local/bin/msi-thermal guard
+ExecStart=/usr/local/bin/msi-thermal guard --root / --config /etc/msi-thermal.yml
 Restart=on-failure
 RestartSec=10
 

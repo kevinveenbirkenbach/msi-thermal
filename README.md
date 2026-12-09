@@ -40,7 +40,7 @@ rewrites the settings on every deploy.
 ## Usage
 
 ```bash
-msi-thermal limits
+msi-thermal limits --root / --config /etc/msi-thermal.yml
 echo off > /run/msi-thermal/mode
 cat /run/msi-thermal/state.json
 ```

@@ -45,9 +45,9 @@ class ThermalToggle extends QuickMenuToggle {
     }
 
     refresh(state) {
-        const mode = state?.mode ?? 'off';
-        this.checked = mode !== 'off';
-        this.subtitle = state ? `${MODES.find(([key]) => key === mode)[1]} · ${Math.round(state.celsius)} °C` : 'Service not running';
+        const mode = state ? state.mode : null;
+        this.checked = Boolean(mode) && mode !== 'off';
+        this.subtitle = mode ? `${MODES.find(([key]) => key === mode)[1]} · ${Math.round(state.celsius)} °C` : 'Service not running';
         for (const [key, item] of this._items)
             item.setOrnament(key === mode ? PopupMenu.Ornament.CHECK : PopupMenu.Ornament.NONE);
     }

@@ -6,5 +6,5 @@ msi_thermal_extension: msi-thermal@veen.world
 msi_thermal_extensions_dir: /usr/share/gnome-shell/extensions
 msi_thermal_settings: "{{ lookup('config', application_id, 'services.msi-thermal') }}"
 msi_thermal_units:
-  - msi-thermal-limits.service
-  - msi-thermal-guard.service
+  limits: msi-thermal-limits.service
+  guard: msi-thermal-guard.service

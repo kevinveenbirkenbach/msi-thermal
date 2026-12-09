@@ -1,12 +1,9 @@
 #!/usr/bin/env python3
-"""Keep an Intel laptop's package power limits and an MSI laptop's Cooler Boost in line.
-
-Args:
+"""Args:
     --config FILE: the YAML settings, the `msi-thermal` service of the role's
-        meta/services.yml; /etc/msi-thermal.yml by default. Keys:
-        pl1_watt, pl2_watt, boost_on_c, boost_off_c, throttle_on_pct,
-        window_s, interval_s.
-    --root DIR: the file system root holding sys/ and run/, "/" by default.
+        meta/services.yml. Keys: pl1_watt, pl2_watt, boost_on_c, boost_off_c,
+        throttle_on_pct, window_s, interval_s.
+    --root DIR: the file system root holding sys/ and run/.
     limits: write PL1 and PL2 to every Intel RAPL package-0 zone and read
         them back.
     guard: drive the MSI Cooler Boost from the mode in run/msi-thermal/mode
@@ -18,8 +15,9 @@ Args:
     config --services FILE: print the `msi-thermal` service of FILE as the
         YAML settings file.
 
-Exit codes:
-    0 done, 1 a limit did not stick or a sensor or switch is missing, 2 bad settings.
+Returns:
+    exit 0 done, 1 a limit did not stick or a sensor or switch is missing,
+    2 bad settings.
 """
 
 from __future__ import annotations
@@ -47,9 +45,10 @@ MODE = "run/msi-thermal/mode"
 STATE = "run/msi-thermal/state.json"
 MODES = ("on", "off", "auto")
 MICRO = 1_000_000
+DESCRIPTION = "Keep an Intel laptop's package power limits and an MSI laptop's Cooler Boost in line."
 
 
-def fail(message: str, code: int = 1) -> NoReturn:
+def fail(message: str, code: int) -> NoReturn:
     print(f"msi-thermal: {message}", file=sys.stderr)
     sys.exit(code)
 
@@ -98,21 +97,21 @@ def limits(args: argparse.Namespace) -> None:
     wanted = [args.settings["pl1_watt"], args.settings["pl2_watt"]]
     found = zones(args.root)
     if not found:
-        fail("no Intel RAPL package-0 zone")
+        fail("no Intel RAPL package-0 zone", 1)
     for zone in found:
         for index, watt in enumerate(wanted):
             (zone / LIMIT.format(index)).write_text(f"{int(watt * MICRO)}\n")
         read = [int((zone / LIMIT.format(index)).read_text()) / MICRO for index in (0, 1)]
         print(f"{zone.name}: PL1 {read[0]:g} W, PL2 {read[1]:g} W")
         if read != wanted:
-            fail(f"{zone.name} kept PL1 {read[0]:g} W, PL2 {read[1]:g} W")
+            fail(f"{zone.name} kept PL1 {read[0]:g} W, PL2 {read[1]:g} W", 1)
 
 
 def sensor(root: Path) -> Path:
     for kind in sorted((root / "sys/class/thermal").glob("thermal_zone*/type")):
         if kind.read_text().strip() == SENSOR:
             return kind.parent / "temp"
-    fail(f"no {SENSOR} thermal zone")
+    fail(f"no {SENSOR} thermal zone", 1)
 
 
 def decide(mode: str, celsius: float, throttle: float, boosted: bool, tuning: dict) -> bool:
@@ -171,7 +170,7 @@ class Throttle:
 def guard(args: argparse.Namespace) -> None:
     switch = args.root / BOOST
     if not switch.is_file():
-        fail(f"no {switch}: load the msi-ec module")
+        fail(f"no {switch}: load the msi-ec module", 1)
     temp, throttled = sensor(args.root), Throttle(args.root / THROTTLE, args.settings["window_s"])
     while True:
         throttle, mode = throttled.share(), read_mode(args.root / MODE)
@@ -193,12 +192,13 @@ def config(args: argparse.Namespace) -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--root", type=Path, default=Path("/"))
-    parser.add_argument("--config", type=Path, default=Path("/etc/msi-thermal.yml"))
+    parser = argparse.ArgumentParser(description=DESCRIPTION)
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("limits").set_defaults(run=limits)
-    boost = commands.add_parser("guard")
+    host = argparse.ArgumentParser(add_help=False)
+    host.add_argument("--root", type=Path, required=True)
+    host.add_argument("--config", type=Path, required=True)
+    commands.add_parser("limits", parents=[host]).set_defaults(run=limits)
+    boost = commands.add_parser("guard", parents=[host])
     boost.add_argument("--once", action="store_true", help=argparse.SUPPRESS)
     boost.set_defaults(run=guard)
     render = commands.add_parser("config")

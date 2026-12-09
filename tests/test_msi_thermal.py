@@ -1,5 +1,3 @@
-"""Exercise msi-thermal against a fake sys tree, its decision table, its settings, and make install into a staging root."""
-
 from __future__ import annotations
 
 import json
@@ -15,7 +13,7 @@ from pathlib import Path
 import yaml
 
 REPO = Path(__file__).resolve().parents[1]
-SCRIPT = REPO / "roles" / "drv-msi-thermal" / "files" / "msi-thermal"
+SCRIPT = REPO / "roles" / "drv-msi-thermal" / "files" / "msi_thermal.py"
 SERVICES = REPO / "roles" / "drv-msi-thermal" / "meta" / "services.yml"
 LOADER = SourceFileLoader("msi_thermal", str(SCRIPT))
 TOOL = module_from_spec(spec_from_loader("msi_thermal", LOADER))
@@ -69,7 +67,7 @@ class TestSettings(unittest.TestCase):
             ):
                 with self.subTest(message=message):
                     path.write_text(yaml.safe_dump(broken))
-                    done = run_tool("--config", str(path), "limits")
+                    done = run_tool("limits", "--root", scratch, "--config", str(path))
                     self.assertEqual(done.returncode, 2)
                     self.assertIn(message, done.stderr)
 
@@ -78,7 +76,7 @@ class TestSettings(unittest.TestCase):
             other = Path(scratch) / "services.yml"
             other.write_text(yaml.safe_dump({"other": {"pl1_watt": 45}}))
             for args, message in (
-                (("--config", str(Path(scratch) / "absent.yml"), "limits"), "No such file"),
+                (("limits", "--root", scratch, "--config", str(Path(scratch) / "absent.yml")), "No such file"),
                 (("config", "--services", str(other)), "not a YAML mapping"),
             ):
                 with self.subTest(message=message):
@@ -117,8 +115,8 @@ class TestTool(unittest.TestCase):
             (folder / "type").write_text(f"{kind}\n")
             (folder / "temp").write_text("50000\n")
 
-    def tool(self, *args):
-        return run_tool("--root", str(self.root), "--config", str(self.config), *args)
+    def tool(self, command, *args):
+        return run_tool(command, "--root", str(self.root), "--config", str(self.config), *args)
 
     def heat(self, celsius):
         (self.root / "sys/class/thermal/thermal_zone1/temp").write_text(f"{celsius * 1000}\n")
