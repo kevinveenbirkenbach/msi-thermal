@@ -17,3 +17,6 @@ msi-thermal:
   pl2_watt: 80
   boost_on_c: 90
   boost_off_c: 80
+  throttle_on_pct: 10
+  window_s: 30
+  interval_s: 2

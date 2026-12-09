@@ -1,0 +1,7 @@
+{
+  "uuid": "msi-thermal@veen.world",
+  "name": "MSI Thermal",
+  "description": "Quick Settings tile for the msi-thermal Cooler Boost guard: On, Off or Auto, with the package temperature and a top-bar icon while the boost runs.",
+  "shell-version": ["45", "46", "47", "48", "49", "50", "51"],
+  "url": "https://github.com/kevinveenbirkenbach/msi-thermal"
+}

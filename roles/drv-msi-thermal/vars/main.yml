@@ -1,10 +1,10 @@
 ---
 application_id: drv-msi-thermal
 msi_thermal_binary: /usr/local/bin/msi-thermal
-msi_thermal_pl1_watt: "{{ lookup('config', application_id, 'services.msi-thermal.pl1_watt') }}"
-msi_thermal_pl2_watt: "{{ lookup('config', application_id, 'services.msi-thermal.pl2_watt') }}"
-msi_thermal_boost_on_c: "{{ lookup('config', application_id, 'services.msi-thermal.boost_on_c') }}"
-msi_thermal_boost_off_c: "{{ lookup('config', application_id, 'services.msi-thermal.boost_off_c') }}"
+msi_thermal_config: /etc/msi-thermal.yml
+msi_thermal_extension: msi-thermal@veen.world
+msi_thermal_extensions_dir: /usr/share/gnome-shell/extensions
+msi_thermal_settings: "{{ lookup('config', application_id, 'services.msi-thermal') }}"
 msi_thermal_units:
   - msi-thermal-limits.service
   - msi-thermal-guard.service
