@@ -139,6 +139,13 @@ class TestTool(unittest.TestCase):
         self.assertEqual(seen, ["off", "on", "on", "off", "on", "off"])
         self.assertEqual(json.loads((self.root / TOOL.STATE).read_text()), {"mode": "off", "boost": False, "celsius": 95.0, "throttle": 0.0})
 
+    def test_a_link_in_the_runtime_folder_never_redirects_the_state_write(self):
+        victim = self.root / "victim"
+        victim.write_text("keep\n")
+        (self.mode.parent / ".state.json.tmp").symlink_to(victim)
+        self.assertEqual(self.tool("guard", "--once").returncode, 0)
+        self.assertEqual(victim.read_text(), "keep\n")
+
     def test_negative_control_the_guard_fails_loud_without_msi_ec(self):
         self.switch.unlink()
         done = self.tool("guard", "--once")

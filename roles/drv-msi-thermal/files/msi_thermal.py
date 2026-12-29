@@ -145,8 +145,10 @@ def read_mode(path: Path) -> str:
 
 def write_state(path: Path, state: dict) -> None:
     staged = path.with_name(f".{path.name}.tmp")
-    staged.write_text(json.dumps(state) + "\n")
-    os.chmod(staged, 0o644)
+    staged.unlink(missing_ok=True)
+    with staged.open("x") as handle:
+        handle.write(json.dumps(state) + "\n")
+        os.fchmod(handle.fileno(), 0o644)
     os.replace(staged, path)
 
 
