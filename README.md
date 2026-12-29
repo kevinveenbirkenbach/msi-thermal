@@ -1,5 +1,11 @@
 # msi-thermal
 
+> **This project moved to
+> [`i8-role-drv-msi-thermal`](https://github.com/kevinveenbirkenbach/i8-role-drv-msi-thermal).**
+> The role `drv-msi-thermal`, its tool and its GNOME extension are developed
+> there, and only there the Quick Settings have the tile "Turbo". The code here
+> stays as it was at the move and gets no new features.
+
 Keeps an Intel laptop's package power limits and an MSI laptop's Cooler Boost
 in line across reboots and resume, with a GNOME Quick Settings tile to switch
 the boost between On, Off and Auto:
